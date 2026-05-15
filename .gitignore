@@ -3,6 +3,7 @@
 # Re-create with `setup-db.bat` against a fresh export.
 # ============================================================
 harmony-hub-main */
+!harmony-hub-main (3)/
 harmony-hub-main*.zip
 
 # ============================================================
