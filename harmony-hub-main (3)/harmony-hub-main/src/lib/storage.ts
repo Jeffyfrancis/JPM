@@ -1,23 +1,38 @@
-const API_BASE = "/api/db";
+import { createClient } from "@supabase/supabase-js";
+
+const url = import.meta.env.VITE_SUPABASE_URL as string;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+
+if (!url || !key) {
+  console.warn("Supabase env vars missing. Data will not persist.");
+}
+
+const supabase = createClient(url, key);
+
+const emptyFor = (name: string) =>
+  (["integrations", "counters"].includes(name) ? {} : []) as unknown;
 
 export async function loadCollection<T>(name: string): Promise<T> {
   try {
-    const res = await fetch(`${API_BASE}/${name}`);
-    if (!res.ok) throw new Error("Failed");
-    return await res.json();
+    const { data, error } = await supabase
+      .from("collections")
+      .select("data")
+      .eq("name", name)
+      .maybeSingle();
+    if (error || !data) return emptyFor(name) as T;
+    return (data.data ?? emptyFor(name)) as T;
   } catch {
-    return (["integrations", "counters"].includes(name) ? {} : []) as T;
+    return emptyFor(name) as T;
   }
 }
 
 export async function saveCollection<T>(name: string, data: T): Promise<void> {
   try {
-    await fetch(`${API_BASE}/${name}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-  } catch {
-    console.error(`Failed to save: ${name}`);
+    const { error } = await supabase
+      .from("collections")
+      .upsert({ name, data, updated_at: new Date().toISOString() });
+    if (error) console.error(`Failed to save ${name}:`, error);
+  } catch (e) {
+    console.error(`Failed to save ${name}:`, e);
   }
 }
